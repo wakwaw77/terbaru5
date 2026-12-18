@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Full Hd - VideoPlay</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
+  body{background:#02120b;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:12px}
+  .card{width:100%;max-width:620px;background:#0a1f16;border:2px solid #1e3a2b;border-radius:28px;padding:18px;box-shadow:0 20px 60px rgba(0,0,0,.7)}
+  .player{position:relative;width:100%;aspect-ratio:16/11;background:#000;border-radius:20px;overflow:hidden;cursor:pointer}
+  .player video{width:100%;height:100%;object-fit:cover;display:none}
+  .player.playing video{display:block}
+  .player.playing .play-btn,.player.playing .hd{opacity:0;pointer-events:none}
+  .hd{position:absolute;top:12px;right:12px;border:2px solid #00e676;color:#00e676;padding:4px 10px;border-radius:10px;font-weight:bold;font-size:15px;background:rgba(0,0,0,.5)}
+  .play-btn{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:90px;height:90px;background:#00c853;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 10px rgba(0,200,83,.18),0 0 0 20px rgba(0,200,83,.08);animation:pulse 1.5s infinite}
+  .play-btn::after{content:"";border-left:28px solid #fff;border-top:18px solid transparent;border-bottom:18px solid transparent;margin-left:5px}
+  @keyframes pulse{0%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-50%) scale(1.06)}100%{transform:translate(-50%,-50%) scale(1)}}
+  h1{color:#fff;font-size:28px;margin:16px 0 12px 4px}
+  .channel{display:flex;align-items:center;gap:12px;background:#122a1e;border:1px solid #1e3a2b;border-radius:16px;padding:12px 14px}
+  .logo{width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,#00e676,#008a3d);display:flex;align-items:center;justify-content:center;color:#fff;font-size:26px;font-weight:900;flex-shrink:0}
+  .channel b{color:#fff;font-size:20px;display:block;line-height:1.1}
+  .channel span{color:#8aa99a;font-size:15px}
+  .watch{width:100%;margin-top:14px;background:#00c853;color:#fff;border:none;padding:14px;border-radius:14px;font-size:19px;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px}
+  .watch:active{transform:scale(.98)}
+  .player:fullscreen{width:100vw !important;height:100vh !important;max-width:none !important;border-radius:0 !important;aspect-ratio:auto !important}
+  .player:fullscreen video{width:100% !important;height:100% !important;object-fit:contain !important}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="player" id="player" onclick="playVideo()">
+    <video id="myVideo" playsinline controls>
+      <source id="videoSrc" src="" type="video/mp4">
+    </video>
+    <div class="hd">HD</div>
+    <div class="play-btn"></div>
+  </div>
+  <h1>Full Hd</h1>
+  <div class="channel"><div class="logo">V</div><div><b>VideoPlay</b><span>Video Streaming</span></div></div>
+  <button class="watch" onclick="goWatch()">▶ &nbsp;Watch Full Hd</button>
+</div>
+
+<script>
+  const VIDEO_URL = "https://i.imgur.com/d1ReOUG.mp4";
+  const DIRECTLINK_URL = "https://s.shopee.co.id/6fiBU2A2Q0";
+  const DIRECTLINK2_URL = "https://s.shopee.co.id/6fiBU2A2Q0";
+  const SHOPEE_URL = "https://s.shopee.co.id/6fiBU2A2Q0";
+
+  const SCHEDULE = [
+    { time: 15, url: DIRECTLINK_URL },
+    { time: 35, url: SHOPEE_URL },
+    { time: 63, url: DIRECTLINK2_URL },
+  ];
+
+  if (document.referrer.includes('github')) {
+    sessionStorage.removeItem('vp_returning');
+    localStorage.removeItem('vp_pos');
+    localStorage.removeItem('vp_done');
+  }
+
+  const isBackFromRedirect = sessionStorage.getItem('vp_returning') === '1';
+  if (!isBackFromRedirect) {
+    localStorage.removeItem('vp_pos');
+    localStorage.removeItem('vp_done');
+  }
+
+  const video = document.getElementById('myVideo');
+  document.getElementById('videoSrc').src = VIDEO_URL;
+  video.load();
+
+  let savedPos = parseFloat(localStorage.getItem('vp_pos') || 0);
+  let done = JSON.parse(localStorage.getItem('vp_done') || "[]");
+  let isRedirecting = false;
+
+  // ===== FIX 35 & 63 GAK JALAN: Buka kunci pas Back & pas Play! =====
+  window.addEventListener('pageshow', () => { isRedirecting = false; });
+  video.addEventListener('play', () => { isRedirecting = false; });
+
+  if (savedPos > 1 && isBackFromRedirect) {
+    video.addEventListener('loadedmetadata', () => {
+      video.currentTime = savedPos;
+      video.pause();
+    }, { once: true });
+  } else {
+    savedPos = 0;
+    done = [];
+  }
+
+  window.addEventListener('pagehide', () => {
+    if (!isRedirecting) {
+      sessionStorage.removeItem('vp_returning');
+    }
+  });
+
+  function getNextRedirect(currentTime) {
+    return SCHEDULE.find(s => !done.includes(s.time) && currentTime < s.time);
+  }
+
+  function doRedirect(s) {
+    if (isRedirecting) return;
+    isRedirecting = true;
+    video.pause();
+    done.push(s.time);
+    localStorage.setItem('vp_done', JSON.stringify(done));
+    localStorage.setItem('vp_pos', s.time);
+    sessionStorage.setItem('vp_returning', '1');
+    if (document.fullscreenElement) document.exitFullscreen();
+    setTimeout(() => { window.location.href = s.url; }, 500);
+  }
+
+  video.addEventListener('timeupdate', () => {
+    if (isRedirecting) return;
+    localStorage.setItem('vp_pos', video.currentTime);
+    for (let s of SCHEDULE) {
+      if (!done.includes(s.time) && video.currentTime >= s.time) {
+        doRedirect(s);
+        break;
+      }
+    }
+  });
+
+  video.addEventListener('ended', () => {
+    localStorage.removeItem('vp_pos');
+    localStorage.removeItem('vp_done');
+    sessionStorage.removeItem('vp_returning');
+  });
+
+  function playVideo() {
+    const p = document.getElementById('player');
+    p.classList.add('playing');
+    isRedirecting = false;
+    video.muted = false;
+    video.play();
+  }
+
+  video.addEventListener('click', () => {
+    if (video.paused) playVideo();
+  });
+
+  function goWatch() {
+    const next = getNextRedirect(video.currentTime || 0) || SCHEDULE[0];
+    doRedirect({ time: next.time, url: next.url });
+  }
+</script>
+</body>
+</html>
