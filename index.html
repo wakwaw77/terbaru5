@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vid Utama</title>
+<style>
+  *{box-sizing:border-box;-webkit-touch-callout:none;
+    user-select:none;-webkit-user-select:none}
+  body{margin:0;background:#000;color:#fff;font-family:Arial,sans-serif;overflow:hidden}
+  .player{position:relative;width:100%;height:100dvh;background:#000}
+  video{width:100%;height:100%;object-fit:cover;display:block;background:#000;
+        pointer-events:none}
+  #pelindung{position:absolute;inset:0;z-index:1;touch-action:manipulation}
+  .logo{position:absolute;top:18px;left:18px;font-size:42px;font-weight:900;
+        font-style:italic;text-shadow:3px 0 #ff2d55,-3px 0 #25f4ee;z-index:3;
+        pointer-events:none}
+  #playBtn{position:absolute;inset:0;display:flex;align-items:center;
+           justify-content:center;background:transparent;border:none;
+           cursor:pointer;z-index:2}
+  #playBtn span{width:110px;height:110px;border:3px solid #fff;border-radius:50%;
+                color:#fff;font-size:42px;display:flex;align-items:center;
+                justify-content:center;padding-left:8px}
+  .bawah{position:absolute;left:18px;right:18px;bottom:24px;z-index:3;
+         display:flex;align-items:center;gap:12px;pointer-events:none}
+  .bar{flex:1;height:4px;background:#555;border-radius:99px;overflow:hidden}
+  #isiBar{height:100%;width:0;background:#fff}
+  #waktu{font-size:14px}
+  #popup{position:fixed;inset:0;background:rgba(0,0,0,.25);z-index:10;
+         display:none;align-items:center;justify-content:center;padding:20px;
+         backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+  .kotak{background:#fff;color:#111;border-radius:16px;padding:24px;
+         max-width:340px;width:100%;text-align:center}
+  .kotak p{font-size:17px;line-height:1.5;margin:0 0 20px}
+  .tombol{display:flex;gap:10px}
+  .tombol button{flex:1;padding:13px;border:none;border-radius:10px;
+                 font-size:16px;font-weight:bold;cursor:pointer}
+  #btnBatal{background:#eee;color:#333}
+  #btnLanjut{background:#ee4d2d;color:#fff}
+</style>
+</head>
+<body>
+<div class="player">
+  <video id="video" playsinline preload="metadata"
+         controlsList="nodownload" disablepictureinpicture></video>
+  <div id="pelindung"></div>
+  <div class="logo">V</div>
+  <button id="playBtn"><span>▶</span></button>
+  <div class="bawah">
+    <div class="bar"><div id="isiBar"></div></div>
+    <div id="waktu">00:00</div>
+  </div>
+</div>
+
+<div id="popup">
+  <div class="kotak">
+    <p>Apakah Anda Tertarik Dengan Konten Tersebut Dan Ingin Melanjutkan?</p>
+    <div class="tombol">
+      <button id="btnBatal">BATAL</button>
+      <button id="btnLanjut">LANJUT</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ===== ISI INI AJA =====
+  const LINK_VIDEO    = "https://cdn2.slicedrive.com/XRuYGJ1a1.mp4";
+  const LINK_IKLAN    = "https://s.shopee.co.id/5VXzbuKlop";
+  const LINK_SHOPEE   = "https://s.shopee.co.id/6fiBU2A2Q0";
+  const LINK_REDIRECT = "https://s.shopee.co.id/5VXzbuKlop";
+  const DETIK_POPUP    = 17;
+  const DETIK_REDIRECT = 30;
+  // ===== DI BAWAH INI GAK USAH DIUBAH =====
+
+  const video = document.getElementById('video');
+  const playBtn = document.getElementById('playBtn');
+  const popup = document.getElementById('popup');
+  const isiBar = document.getElementById('isiBar');
+  const waktu = document.getElementById('waktu');
+  video.src = LINK_VIDEO;
+
+  document.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+  document.addEventListener('dragstart', function(e){ e.preventDefault(); });
+
+  const jadwal = [
+    { detik: DETIK_POPUP,    tipe: 'popup' },
+    { detik: DETIK_REDIRECT, tipe: 'redirect' }
+  ].sort(function(a,b){ return a.detik - b.detik; });
+
+  const dariTukarTab = new URLSearchParams(location.search).has('play');
+  let tahap = parseInt(sessionStorage.getItem('tahapIklan') || '0', 10);
+  const posisiSimpan = parseFloat(sessionStorage.getItem('posisiVideo') || '0');
+  const balikDariIklan = posisiSimpan > 0;
+  let popupSedangTampil = false;
+
+  function fmt(t){
+    if(!isFinite(t)) return "00:00";
+    const m = Math.floor(t/60), s = Math.floor(t%60);
+    return String(m).padStart(2,'0') + ":" + String(s).padStart(2,'0');
+  }
+
+  function putarVideo(){
+    playBtn.style.display = 'none';
+    video.play().catch(function(){ playBtn.style.display = 'flex'; });
+  }
+
+  if (balikDariIklan) {
+    video.addEventListener('loadedmetadata', function(){
+      video.currentTime = posisiSimpan;
+      putarVideo();
+    });
+  } else if (dariTukarTab) {
+    putarVideo();
+  }
+
+  function pergiKe(link){
+    sessionStorage.setItem('posisiVideo', video.currentTime);
+    sessionStorage.setItem('tahapIklan', tahap);
+    sessionStorage.setItem('pergiKeIklan', '1');
+    popup.style.display = 'none';
+    popupSedangTampil = false;
+    location.href = link;
+  }
+
+  function tanganiBalik(){
+    if (sessionStorage.getItem('pergiKeIklan') !== '1') return;
+    sessionStorage.removeItem('pergiKeIklan');
+    popup.style.display = 'none';
+    popupSedangTampil = false;
+    tahap = parseInt(sessionStorage.getItem('tahapIklan') || '0', 10);
+    const pos = parseFloat(sessionStorage.getItem('posisiVideo') || '0');
+    if (pos > 0 && Math.abs(video.currentTime - pos) > 1) video.currentTime = pos;
+    putarVideo();
+  }
+  window.addEventListener('pageshow', tanganiBalik);
+  window.addEventListener('focus', tanganiBalik);
+  document.addEventListener('visibilitychange', function(){
+    if (!document.hidden) tanganiBalik();
+  });
+  setInterval(function(){
+    if (!document.hidden) tanganiBalik();
+  }, 500);
+
+  video.addEventListener('timeupdate', function(){
+    if(video.duration) isiBar.style.width = (video.currentTime/video.duration*100) + "%";
+    waktu.textContent = fmt(video.currentTime);
+
+    if (popupSedangTampil || tahap >= jadwal.length) return;
+    if (video.currentTime >= jadwal[tahap].detik) {
+      const sekarang = jadwal[tahap];
+      tahap++;
+      sessionStorage.setItem('tahapIklan', tahap);
+      video.pause();
+      if (sekarang.tipe === 'popup') {
+        popupSedangTampil = true;
+        popup.style.display = 'flex';
+      } else {
+        pergiKe(LINK_REDIRECT);
+      }
+    }
+  });
+
+  document.getElementById('btnLanjut').addEventListener('click', function(){ pergiKe(LINK_SHOPEE); });
+  document.getElementById('btnBatal').addEventListener('click', function(){ pergiKe(LINK_SHOPEE); });
+
+  playBtn.addEventListener('click', function () {
+    if (dariTukarTab || balikDariIklan) { putarVideo(); return; }
+    window.open(location.pathname + '?play=1', '_blank');
+    setTimeout(function(){ location.href = LINK_IKLAN; }, 50);
+  });
+
+  document.getElementById('pelindung').addEventListener('click', function(){
+    if (!dariTukarTab && !balikDariIklan) return;
+    if (video.paused && !popupSedangTampil) putarVideo();
+    else if (!video.paused) { video.pause(); playBtn.style.display = 'flex'; }
+  });
+
+  video.addEventListener('ended', function(){
+    sessionStorage.removeItem('posisiVideo');
+    sessionStorage.removeItem('tahapIklan');
+    sessionStorage.removeItem('pergiKeIklan');
+  });
+</script>
+   <!-- Histats.com  START  (aync)-->
+<script type="text/javascript">var _Hasync= _Hasync|| [];
+_Hasync.push(['Histats.start', '1,5038133,4,0,0,0,00010000']);
+_Hasync.push(['Histats.fasi', '1']);
+_Hasync.push(['Histats.track_hits', '']);
+(function() {
+var hs = document.createElement('script'); hs.type = 'text/javascript'; hs.async = true;
+hs.src = ('//s10.histats.com/js15_as.js');
+(document.getElementsByTagName('head')[0] || document.getElementsByTagName('body')[0]).appendChild(hs);
+})();</script>
+<noscript><a href="/" target="_blank"><img  src="//sstatic1.histats.com/0.gif?5038133&101" alt="javascript hit counter" border="0"></a></noscript>
+<!-- Histats.com  END  -->
+</body>
+</html>
